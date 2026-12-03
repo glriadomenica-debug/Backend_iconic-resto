@@ -30,7 +30,7 @@ COPY conf/nginx/nginx-site.conf \
 COPY conf/supervisor/supervisord.conf \
   /etc/supervisord.conf
 
-COPY conf/supervisor /start.sh 
+COPY conf/start.sh /start.sh
 RUN chmod +x /start.sh
 
 WORKDIR /var/www/html
