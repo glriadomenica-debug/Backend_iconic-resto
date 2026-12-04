@@ -74,8 +74,11 @@ class TransactionController extends Controller
                     $queueDate = $now->toDateString();
                 }
                 //get next queue number
+                $lockKey = (int) Carbon::parse($queueDate)->format('Ymd');
+
+                DB::select('SELECT pg_advisory_xact_lock(?)', [$lockKey]);
+
                 $lastQueue = Transactions::whereDate('queue_date', $queueDate)
-                    ->lockForUpdate()
                     ->max('queue_number');
 
                 $queueNumber = ($lastQueue ?? 0) + 1;
