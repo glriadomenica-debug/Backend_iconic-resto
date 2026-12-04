@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Helpers\ApiMessage;
@@ -12,45 +13,93 @@ use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
-    function login(Request $request)
+    // function login(Request $request)
+    // {
+    //     $rules = [
+    //         'email' => 'required|email',
+    //         'password' => 'required|string'
+    //     ];
+
+    //     $messages = [
+    //         'email.required' => 'Email is required',
+    //         'email.email' => 'Email is not valid',
+    //         'password.required' => 'Password is required',
+    //         'password.string' => 'Password must be a string'
+    //     ];
+
+    //     $validator = Validator::make($request->all(), $rules, $messages);
+
+    //     if ($validator->fails()) {
+    //         return ApiMessage::error($validator->errors(), 400);
+    //     }
+
+    //     $user = User::where('email', $request->email)->first();
+
+    //     if (!$user) {
+    //         return ApiMessage::error('Error', 'User or Password is incorrect', 401);
+    //     }
+
+    //     if (!Hash::check($request->password, $user->password)) {
+    //         return ApiMessage::error('Error', 'User or Password is incorrect', 401);
+    //     }
+    //     $user->load('role');
+
+    //     $token = $user->createToken('auth_token')->plainTextToken;
+    //     $data = [
+    //         'user' => $user,
+    //         'token' => $token,
+    //     ];
+
+    //     return ApiMessage::success('Login successful', $data, 200);
+    // }
+
+
+    public function login(Request $request)
     {
-        $rules = [
-            'email' => 'required|email',
-            'password' => 'required|string'
-        ];
+        try {
+            $validator = Validator::make($request->all(), [
+                'email' => 'required|email',
+                'password' => 'required|string',
+            ]);
 
-        $messages = [
-            'email.required' => 'Email is required',
-            'email.email' => 'Email is not valid',
-            'password.required' => 'Password is required',
-            'password.string' => 'Password must be a string'
-        ];
+            if ($validator->fails()) {
+                return ApiMessage::error($validator->errors(), 400);
+            }
 
-        $validator = Validator::make($request->all(), $rules, $messages);
+            $user = User::where('email', $request->email)->first();
 
-        if ($validator->fails()) {
-            return ApiMessage::error($validator->errors(), 400);
+            if (!$user || !Hash::check($request->password, $user->password)) {
+                return ApiMessage::error(
+                    'Error',
+                    'User or Password is incorrect',
+                    401
+                );
+            }
+
+            $user->load('role');
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return ApiMessage::success('Login successful', [
+                'user' => $user,
+                'token' => $token,
+            ], 200);
+        } catch (\Throwable $e) {
+            Log::error('Login failed', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return ApiMessage::error(
+                'Error',
+                'Unable to log in. Please try again later.',
+                500
+            );
         }
-
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user) {
-            return ApiMessage::error('Error', 'User or Password is incorrect', 401);
-        }
-
-        if (!Hash::check($request->password, $user->password)) {
-            return ApiMessage::error('Error', 'User or Password is incorrect', 401);
-        }
-        $user->load('role');
-
-        $token = $user->createToken('auth_token')->plainTextToken;
-        $data = [
-            'user' => $user,
-            'token' => $token,
-        ];
-
-        return ApiMessage::success('Login successful', $data, 200);
     }
+
 
     public function registration(Request $request)
     {
