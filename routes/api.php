@@ -58,6 +58,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
       '/kitchen/orders',
       [TransactionController::class, 'kitchenOrders']
     );
-    Route::apiResource('transactions', TransactionController::class);
+    Route::apiResource('transactions', TransactionController::class)
+      ->except(['store']);
+    // Route::apiResource('transactions', TransactionController::class);
   });
 });
