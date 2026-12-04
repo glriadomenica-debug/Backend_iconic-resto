@@ -18,6 +18,7 @@ Route::post('transactions', [TransactionController::class, 'store']);
 Route::get('/my-orders/{token}', [TransactionController::class, 'myOrders']);
 Route::get('products', [ProductsController::class, 'index']);
 Route::get('products/{product}', [ProductsController::class, 'show']);
+Route::get('categories', [CategoriesController::class, 'show']);
 
 
 //Private (access by role)
