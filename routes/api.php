@@ -18,7 +18,9 @@ Route::post('transactions', [TransactionController::class, 'store']);
 Route::get('/my-orders/{token}', [TransactionController::class, 'myOrders']);
 Route::get('products', [ProductsController::class, 'index']);
 Route::get('products/{product}', [ProductsController::class, 'show']);
-Route::apiResource('categories', CategoriesController::class);
+Route::get('categories', [CategoriesController::class, 'index']);
+Route::get('categories/{category}', [CategoriesController::class, 'show']);
+// Route::apiResource('categories', CategoriesController::class);
 
 
 //Private (access by role)
@@ -27,6 +29,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('users', UserController::class);
     Route::apiResource('roles', RoleController::class);
     // Route::apiResource('categories', CategoriesController::class);
+    Route::post('categories', [CategoriesController::class, 'store']);
+    Route::put('categories/{id}', [CategoriesController::class, 'update']);
+    Route::delete('categories/{id}', [CategoriesController::class, 'destroy']);
     Route::apiResource('staff', StaffController::class);
     Route::apiResource('transaction-details', TransactionDetailsController::class);
     Route::post('products', [ProductsController::class, 'store']);
