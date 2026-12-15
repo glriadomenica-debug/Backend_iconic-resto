@@ -6,6 +6,7 @@ use App\Models\Transactions;
 use App\Http\Controllers\Controller;
 use App\Helpers\ApiMessage;
 use App\Models\Products;
+use App\Models\ProductSize;
 use App\Models\TransactionDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ class TransactionController extends Controller
                 'payment_method' => 'required|in:cashier_payment,self_payment',
                 'items' => 'required|array|min:1',
                 'items.*.product_id' => 'required|exists:products,id',
+                'items.*.size_id' => 'required|integer|exists:product_sizes,id',
                 'items.*.qty' => 'required|integer|min:1',
             ]);
 
@@ -56,9 +58,20 @@ class TransactionController extends Controller
                         );
                     }
 
-                    if ($product->stock < $item['qty']) {
+                    $size = ProductSize::where('id', $item['size_id'])
+                        ->where('product_id', $product->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$size) {
                         throw new \Exception(
-                            "Only {$product->stock} {$product->product_name} available."
+                            "Selected size is not available for {$product->product_name}."
+                        );
+                    }
+
+                    if ($size->stock < $item['qty']) {
+                        throw new \Exception(
+                            "Only {$size->stock} {$size->size} portions of {$product->product_name} available."
                         );
                     }
                 }
@@ -105,16 +118,22 @@ class TransactionController extends Controller
                         ->lockForUpdate()
                         ->first();
 
-                    $subtotal = $product->price * $item['qty'];
+                    $size = ProductSize::where('id', $item['size_id'])
+                        ->where('product_id', $product->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $subtotal = $size->price * $item['qty'];
 
                     TransactionDetails::create([
                         'transaction_id' => $transaction->id,
                         'product_id' => $product->id,
                         'qty' => $item['qty'],
-                        'price' => $product->price,
+                        'price' => $size->price,
                         'subtotal' => $subtotal,
                     ]);
 
+                    $size->decrement('stock', $item['qty']);
                     $product->decrement('stock', $item['qty']);
 
                     $total += $subtotal;
