@@ -176,16 +176,18 @@ class TransactionController extends Controller
     {
         $transaction = Transactions::findOrFail($id);
 
-        $request->validate([
-            'kitchen_status' => 'required|in:pending,cooking,ready,served',
+        $validated = $request->validate([
+            'customer_name' => 'required_without:kitchen_status|string|max:100',
+            'kitchen_status' => [
+                'required_without:customer_name',
+                'in:pending,cooking,ready,served',
+            ],
         ]);
 
-        $transaction->update([
-            'kitchen_status' => $request->kitchen_status,
-        ]);
+        $transaction->update($validated);
 
         return ApiMessage::success(
-            'Kitchen status updated',
+            'Transaction updated',
             $transaction,
             200
         );
