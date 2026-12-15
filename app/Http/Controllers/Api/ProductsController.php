@@ -55,7 +55,6 @@ class ProductsController extends Controller
             $rules = [
                 'category_id' => 'required|exists:categories,id',
                 'product_name' => 'required|string|max:255',
-                'stock' => 'required|integer|min:0',
                 'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
                 'sizes' => 'required|array|min:1|max:3',
                 'sizes.*.size' => [
@@ -69,6 +68,11 @@ class ProductsController extends Controller
                     'required',
                     'numeric',
                     'min:0.01',
+                ],
+                'sizes.*.stock' => [
+                    'required',
+                    'integer',
+                    'min:0',
                 ],
             ];
 
@@ -95,11 +99,13 @@ class ProductsController extends Controller
                     ->store('products', 'public');
             }
 
+            $totalStock = collect($request->sizes)->sum('stock');
+
             $product = Products::create([
                 'category_id' => $request->category_id,
                 'product_name' => $request->product_name,
                 'price' => $request->sizes[0]['price'],
-                'stock' => $request->stock,
+                'stock' => $totalStock,
                 'image' => $imagePath,
             ]);
 
@@ -108,6 +114,7 @@ class ProductsController extends Controller
                     'product_id' => $product->id,
                     'size' => $size['size'],
                     'price' => $size['price'],
+                    'stock' => $size['stock'],
                 ]);
             }
 
@@ -203,6 +210,11 @@ class ProductsController extends Controller
                     'numeric',
                     'min:0.01',
                 ],
+                'sizes.*.stock' => [
+                    'required',
+                    'integer',
+                    'min:0',
+                ],
             ];
 
             $validator = Validator::make(
@@ -220,13 +232,15 @@ class ProductsController extends Controller
 
             DB::beginTransaction();
 
+            $totalStock = collect($request->sizes)->sum('stock');
+
             $product->update([
                 'category_id' => $request->category_id,
                 'product_name' => $request->product_name,
 
                 'price' => $request->sizes[0]['price'],
 
-                'stock' => $request->stock,
+                'stock' => $totalStock,
             ]);
 
             if ($request->hasFile('image')) {
@@ -248,6 +262,7 @@ class ProductsController extends Controller
                     'product_id' => $product->id,
                     'size' => $size['size'],
                     'price' => $size['price'],
+                    'stock' => $size['stock'],
                 ]);
             }
 

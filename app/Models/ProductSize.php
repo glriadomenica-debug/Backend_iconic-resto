@@ -11,10 +11,12 @@ class ProductSize extends Model
         'product_id',
         'size',
         'price',
+        'stock',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
+        'stock' => 'integer',
     ];
 
     public function product(): BelongsTo
