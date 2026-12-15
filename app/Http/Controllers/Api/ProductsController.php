@@ -22,6 +22,23 @@ class ProductsController extends Controller
             if ($request->filled('category_id')) {
                 $query->where('category_id', $request->category_id);
             }
+
+            $search = strtolower(trim((string) $request->input('search', '')));
+            if ($search !== '') {
+                $searchPattern = "%{$search}%";
+
+                $query->where(function ($productQuery) use ($searchPattern) {
+                    $productQuery
+                        ->whereRaw('LOWER(product_name) LIKE ?', [$searchPattern])
+                        ->orWhereHas('category', function ($categoryQuery) use ($searchPattern) {
+                            $categoryQuery->whereRaw(
+                                'LOWER(category_name) LIKE ?',
+                                [$searchPattern]
+                            );
+                        });
+                });
+            }
+
             $products = $query->paginate(9);
             return ApiMessage::success('Success get products', $products, 200);
         } catch (\Throwable $th) {
