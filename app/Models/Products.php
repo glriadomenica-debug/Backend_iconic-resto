@@ -14,6 +14,13 @@ class Products extends Model
         'image'
     ];
 
+    public function getImageAttribute($value): ?string
+    {
+        return $value === null
+            ? null
+            : asset('storage/'.ltrim($value, '/'));
+    }
+
     public function category()
     {
         return $this->belongsTo(Categories::class, 'category_id');
