@@ -42,6 +42,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
   });
 
   Route::middleware(['role:admin,kasir'])->group(function () {
+    Route::get(
+      '/cashier/dashboard-summary',
+      [TransactionController::class, 'cashierDashboard']
+    );
+
     // Payment verification
     Route::get(
       '/transactions/{transactionId}/details',
