@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Api\PaymentVerificationController;
+use App\Models\Transactions;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -15,6 +16,11 @@ class PaymentVerificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+        });
 
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
@@ -37,6 +43,7 @@ class PaymentVerificationTest extends TestCase
     {
         Schema::dropIfExists('payment_verification');
         Schema::dropIfExists('transactions');
+        Schema::dropIfExists('users');
 
         parent::tearDown();
     }
@@ -75,5 +82,34 @@ class PaymentVerificationTest extends TestCase
             'id' => $transactionId,
             'payment_status' => 'paid',
         ]);
+    }
+
+    public function test_transaction_can_load_the_name_of_its_payment_verifier(): void
+    {
+        $userId = DB::table('users')->insertGetId([
+            'name' => 'Cashier One',
+        ]);
+        $transactionId = DB::table('transactions')->insertGetId([
+            'payment_method' => 'cashier_payment',
+            'payment_status' => 'paid',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('payment_verification')->insert([
+            'transaction_id' => $transactionId,
+            'verified_by' => $userId,
+            'verified_at' => now(),
+            'payment_method' => 'cashier_payment',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $transaction = Transactions::with('paymentVerification.user')
+            ->findOrFail($transactionId);
+
+        $this->assertSame(
+            'Cashier One',
+            $transaction->paymentVerification->user->name,
+        );
     }
 }
