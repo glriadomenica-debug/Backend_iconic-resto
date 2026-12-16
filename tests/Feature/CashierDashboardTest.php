@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\TransactionController;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -49,7 +50,8 @@ class CashierDashboardTest extends TestCase
             ]);
         }
 
-        $response = app(TransactionController::class)->cashierDashboard();
+        $request = Request::create('/api/cashier/dashboard-summary', 'GET');
+        $response = app(TransactionController::class)->cashierDashboard($request);
         $data = $response->getData(true)['data'];
 
         $this->assertSame($today->toDateString(), $data['date']);
@@ -58,5 +60,38 @@ class CashierDashboardTest extends TestCase
         $this->assertEquals(20, $data['paid']['amount']);
         $this->assertSame(2, $data['unpaid']['count']);
         $this->assertEquals(35, $data['unpaid']['amount']);
+    }
+
+    public function test_daily_summary_can_filter_by_a_selected_date(): void
+    {
+        $selectedDate = Carbon::today(config('app.timezone'))->subDay();
+        $today = Carbon::today(config('app.timezone'));
+
+        DB::table('transactions')->insert([
+            [
+                'payment_status' => 'paid',
+                'total_price' => 18.00,
+                'created_at' => $selectedDate,
+                'updated_at' => $selectedDate,
+            ],
+            [
+                'payment_status' => 'unpaid',
+                'total_price' => 40.00,
+                'created_at' => $today,
+                'updated_at' => $today,
+            ],
+        ]);
+
+        $request = Request::create('/api/cashier/dashboard-summary', 'GET', [
+            'date' => $selectedDate->toDateString(),
+        ]);
+        $response = app(TransactionController::class)->cashierDashboard($request);
+        $data = $response->getData(true)['data'];
+
+        $this->assertSame($selectedDate->toDateString(), $data['date']);
+        $this->assertSame(1, $data['paid']['count']);
+        $this->assertEquals(18, $data['paid']['amount']);
+        $this->assertSame(0, $data['unpaid']['count']);
+        $this->assertEquals(0, $data['unpaid']['amount']);
     }
 }
