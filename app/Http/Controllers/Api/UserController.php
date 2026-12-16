@@ -142,11 +142,32 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         try {
-            $user = User::find($id);
-            if (!$user) {
+            $deleted = DB::transaction(function () use ($id) {
+                $user = User::query()->lockForUpdate()->find($id);
+                if (!$user) {
+                    return null;
+                }
+
+                if ($user->paymentVerifications()->exists()) {
+                    return false;
+                }
+
+                $user->delete();
+                return true;
+            });
+
+            if ($deleted === null) {
                 return ApiMessage::error('Error', 'User not found', 404);
             }
-            $user->delete();
+
+            if (!$deleted) {
+                return ApiMessage::error(
+                    'This user cannot be deleted because they have verified payments.',
+                    null,
+                    409
+                );
+            }
+
             return ApiMessage::success('User successfully deleted', null, 200);
         } catch (\Throwable $th) {
             return ApiMessage::error('Error', $th->getMessage(), 400);
