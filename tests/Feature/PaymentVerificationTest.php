@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Api\PaymentVerificationController;
+use App\Http\Controllers\Api\UserController;
 use App\Models\Transactions;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -111,5 +112,31 @@ class PaymentVerificationTest extends TestCase
             'Cashier One',
             $transaction->paymentVerification->user->name,
         );
+    }
+
+    public function test_user_with_verified_payments_cannot_be_deleted(): void
+    {
+        $userId = DB::table('users')->insertGetId([
+            'name' => 'Cashier One',
+        ]);
+        $transactionId = DB::table('transactions')->insertGetId([
+            'payment_method' => 'cashier_payment',
+            'payment_status' => 'paid',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('payment_verification')->insert([
+            'transaction_id' => $transactionId,
+            'verified_by' => $userId,
+            'verified_at' => now(),
+            'payment_method' => 'cashier_payment',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = app(UserController::class)->destroy((string) $userId);
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertDatabaseHas('users', ['id' => $userId]);
     }
 }
