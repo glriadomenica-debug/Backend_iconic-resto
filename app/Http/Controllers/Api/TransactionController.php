@@ -252,6 +252,7 @@ class TransactionController extends Controller
                 ->whereIn('kitchen_status', [
                     'pending',
                     'cooking',
+                    'ready',
                 ])
                 ->orderBy('created_at', 'asc')
                 ->get();
