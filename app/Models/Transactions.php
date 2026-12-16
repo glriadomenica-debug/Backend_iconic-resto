@@ -9,6 +9,7 @@ class Transactions extends Model
     protected $fillable = [
         'customer_name',
         'table_number',
+        'order_type',
         'total_price',
         'payment_method',
         'payment_status',
