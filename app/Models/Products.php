@@ -11,14 +11,27 @@ class Products extends Model
         'product_name',
         'price',
         'stock',
-        'image'
+        'image',
     ];
 
     public function getImageAttribute($value): ?string
     {
-        return $value === null
-            ? null
-            : asset('storage/'.ltrim($value, '/'));
+        if ($value === null) {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $value) === 1) {
+            return $value;
+        }
+
+        $path = 'storage/'.ltrim($value, '/');
+        $url = asset($path);
+
+        if (config('app.env') === 'production' && str_starts_with(strtolower($url), 'http://')) {
+            return 'https://'.substr($url, 7);
+        }
+
+        return $url;
     }
 
     public function category()
