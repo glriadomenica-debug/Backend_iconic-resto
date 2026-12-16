@@ -35,9 +35,14 @@ class TransactionController extends Controller
     public function store(Request $request)
     {
         try {
+            $request->merge([
+                'order_type' => $request->input('order_type', 'dine_in'),
+            ]);
+
             $request->validate([
                 'customer_name' => 'required|string|max:100',
-                'table_number' => 'required|numeric',
+                'order_type' => 'required|in:dine_in,takeaway',
+                'table_number' => 'required_if:order_type,dine_in|nullable|numeric',
                 'payment_method' => 'required|in:cashier_payment,self_payment',
                 'items' => 'required|array|min:1',
                 'items.*.product_id' => 'required|exists:products,id',
@@ -99,7 +104,10 @@ class TransactionController extends Controller
                 //create transaction
                 $transaction = Transactions::create([
                     'customer_name' => $request->customer_name,
-                    'table_number' => $request->table_number,
+                    'table_number' => $request->order_type === 'dine_in'
+                        ? $request->table_number
+                        : null,
+                    'order_type' => $request->order_type,
                     'total_price' => 0,
                     'payment_method' => $request->payment_method,
                     'payment_status' => 'unpaid',
