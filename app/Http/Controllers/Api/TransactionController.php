@@ -293,4 +293,37 @@ class TransactionController extends Controller
             'data' => $transactions
         ]);
     }
+
+    public function cashierDashboard()
+    {
+        try {
+            $today = Carbon::today(config('app.timezone'))->toDateString();
+            $totals = Transactions::query()
+                ->whereDate('created_at', $today)
+                ->selectRaw(
+                    'COUNT(*) as total_orders,
+                    COALESCE(SUM(CASE WHEN payment_status = ? THEN 1 ELSE 0 END), 0) as paid_count,
+                    COALESCE(SUM(CASE WHEN payment_status = ? THEN total_price ELSE 0 END), 0) as paid_amount,
+                    COALESCE(SUM(CASE WHEN payment_status = ? THEN 0 ELSE 1 END), 0) as unpaid_count,
+                    COALESCE(SUM(CASE WHEN payment_status = ? THEN 0 ELSE total_price END), 0) as unpaid_amount',
+                    ['paid', 'paid', 'paid', 'paid']
+                )
+                ->first();
+
+            return ApiMessage::success('Success get cashier daily summary', [
+                'date' => $today,
+                'total_orders' => (int) $totals->total_orders,
+                'paid' => [
+                    'count' => (int) $totals->paid_count,
+                    'amount' => (float) $totals->paid_amount,
+                ],
+                'unpaid' => [
+                    'count' => (int) $totals->unpaid_count,
+                    'amount' => (float) $totals->unpaid_amount,
+                ],
+            ]);
+        } catch (\Throwable $th) {
+            return ApiMessage::error($th->getMessage(), null, 500);
+        }
+    }
 }
