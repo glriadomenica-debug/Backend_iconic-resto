@@ -294,12 +294,16 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function cashierDashboard()
+    public function cashierDashboard(Request $request)
     {
+        $validated = $request->validate([
+            'date' => 'sometimes|required|date_format:Y-m-d|before_or_equal:today',
+        ]);
+        $date = $validated['date'] ?? Carbon::today(config('app.timezone'))->toDateString();
+
         try {
-            $today = Carbon::today(config('app.timezone'))->toDateString();
             $totals = Transactions::query()
-                ->whereDate('created_at', $today)
+                ->whereDate('created_at', $date)
                 ->selectRaw(
                     'COUNT(*) as total_orders,
                     COALESCE(SUM(CASE WHEN payment_status = ? THEN 1 ELSE 0 END), 0) as paid_count,
@@ -311,7 +315,7 @@ class TransactionController extends Controller
                 ->first();
 
             return ApiMessage::success('Success get cashier daily summary', [
-                'date' => $today,
+                'date' => $date,
                 'total_orders' => (int) $totals->total_orders,
                 'paid' => [
                     'count' => (int) $totals->paid_count,
