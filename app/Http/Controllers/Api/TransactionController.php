@@ -22,7 +22,8 @@ class TransactionController extends Controller
         try {
 
             $transactions = Transactions::with([
-                'transactionDetails.product'
+                'transactionDetails.product',
+                'paymentVerification.user',
             ])->orderBy('created_at', 'desc')
                 ->paginate(10);
             return ApiMessage::success('Success get transactions', $transactions, 200);
